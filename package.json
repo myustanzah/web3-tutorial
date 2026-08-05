@@ -1,0 +1,38 @@
+{
+  "name": "web3-tutorial",
+  "version": "1.0.0",
+  "description": "This repository documents my journey into **Web3 development** and decentralized application (DApp) architecture.",
+  "main": "index.js",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat ignition deploy ./ignition/modules/PromoToken.ts --network localhost"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/myustanzah/web3-tutorial.git"
+  },
+  "keywords": [],
+  "author": "M. Yustanzah. Q",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/myustanzah/web3-tutorial/issues"
+  },
+  "homepage": "https://github.com/myustanzah/web3-tutorial#readme",
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.6.1",
+    "crypto-js": "^4.2.0",
+    "ethers": "^6.16.0",
+    "nodemon": "^3.1.14"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox-viem": "^5.0.3",
+    "@types/node": "^22.19.15",
+    "dotenv": "^17.3.1",
+    "hardhat": "^3.1.12",
+    "ts-node": "^10.9.2",
+    "typescript": "~5.8.0"
+  },
+  "type": "module"
+}

@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PROMO — Token Claim</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+  <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/viem/2.21.19/viem.umd.min.js"></script> -->
+  <!-- Pakai ethers.js sebagai pengganti, lebih stabil di browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+  <style>
+    :root {
+      --bg:        #030712;
+      --surface:   #0d1117;
+      --border:    #1f2937;
+      --accent:    #00ffe0;
+      --accent2:   #ff007a;
+      --text:      #e2e8f0;
+      --muted:     #4b5563;
+      --success:   #00ffaa;
+      --error:     #ff4d6d;
+      --mono:      'Share Tech Mono', monospace;
+      --sans:      'Syne', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    /* ── animated grid bg ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,255,224,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,224,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── glow orbs ── */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+      animation: drift 12s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 400px; height: 400px; background: rgba(0,255,224,0.07); top: -100px; right: -100px; }
+    .orb-2 { width: 300px; height: 300px; background: rgba(255,0,122,0.06); bottom: -80px; left: -80px; animation-delay: -6s; }
+
+    @keyframes drift {
+      from { transform: translate(0,0) scale(1); }
+      to   { transform: translate(30px, 20px) scale(1.1); }
+    }
+
+    /* ── main card ── */
+    .card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 40px 36px;
+      animation: fadeUp 0.6s ease both;
+    }
+
+    /* corner accents */
+    .card::before, .card::after {
+      content: '';
+      position: absolute;
+      width: 16px; height: 16px;
+      border-color: var(--accent);
+      border-style: solid;
+    }
+    .card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+    .card::after  { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── header ── */
+    .tag {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--accent);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tag::before {
+      content: '';
+      display: inline-block;
+      width: 6px; height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: blink 1.4s ease infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; } 50% { opacity: 0.2; }
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #fff 40%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 32px;
+      line-height: 1.6;
+    }
+
+    /* ── divider ── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, var(--accent) 0%, transparent 100%);
+      margin: 24px 0;
+      opacity: 0.25;
+    }
+
+    /* ── stats grid ── */
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .stat {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 14px 16px;
+      transition: border-color 0.2s;
+    }
+    .stat:hover { border-color: rgba(0,255,224,0.3); }
+    .stat:first-child { grid-column: 1 / -1; }
+
+    .stat-label {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--muted);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .stat-value.highlight { color: var(--accent); font-size: 1.1rem; }
+    .stat-value.active    { color: var(--success); }
+    .stat-value.inactive  { color: var(--error); }
+
+    /* ── wallet section ── */
+    .wallet-display {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-top: 10px;
+      min-height: 18px;
+      letter-spacing: 0.05em;
+    }
+
+    /* ── buttons ── */
+    .btn {
+      width: 100%;
+      padding: 15px 20px;
+      border: none;
+      border-radius: 2px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,0.05);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .btn:hover:not(:disabled)::after { opacity: 1; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+
+    .btn-connect {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+    .btn-connect:hover:not(:disabled) {
+      background: rgba(0,255,224,0.05);
+      box-shadow: 0 0 20px rgba(0,255,224,0.15);
+    }
+
+    .btn-claim {
+      background: var(--accent);
+      color: #000;
+      font-weight: 700;
+    }
+    .btn-claim:hover:not(:disabled) {
+      box-shadow: 0 0 30px rgba(0,255,224,0.35);
+    }
+
+    .btn-claimed {
+      background: transparent;
+      border: 1px solid var(--muted);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .btn:disabled { cursor: not-allowed; opacity: 0.6; }
+
+    /* ── loading spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── alert ── */
+    .alert {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 2px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1.6;
+      animation: fadeUp 0.3s ease both;
+    }
+    .alert-success {
+      display: block;
+      background: rgba(0,255,170,0.07);
+      border: 1px solid rgba(0,255,170,0.3);
+      color: var(--success);
+    }
+    .alert-error {
+      display: block;
+      background: rgba(255,77,109,0.07);
+      border: 1px solid rgba(255,77,109,0.3);
+      color: var(--error);
+    }
+    .alert-info {
+      display: block;
+      background: rgba(0,255,224,0.05);
+      border: 1px solid rgba(0,255,224,0.2);
+      color: var(--accent);
+    }
+
+    /* ── tx hash ── */
+    .tx-hash {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 8px;
+      word-break: break-all;
+    }
+    .tx-hash a { color: var(--accent); text-decoration: none; }
+    .tx-hash a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+
+  <div class="card">
+    <div class="tag">ERC-20 — Promo Campaign</div>
+    <h1>PROMO<br/>TOKEN</h1>
+    <p class="subtitle">// Klaim token gratis.<br/>// Satu wallet, satu klaim.</p>
+
+    <!-- Campaign Stats -->
+    <div class="stats" id="statsGrid">
+      <div class="stat">
+        <div class="stat-label">Campaign Message</div>
+        <div class="stat-value" id="campaignMsg">Memuat...</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Status</div>
+        <div class="stat-value" id="campaignStatus">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Reward / Klaim</div>
+        <div class="stat-value highlight" id="rewardAmt">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">Token Tersisa</div>
+        <div class="stat-value" id="remainingTokens">—</div>
+      </div>
+      <div class="stat" style="grid-column: 1 / -1">
+        <div class="stat-label">Berakhir</div>
+        <div class="stat-value" id="endTime">—</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Wallet -->
+    <button class="btn btn-connect" id="connectBtn" onclick="connectWallet()">
+      ⬡ Connect MetaMask
+    </button>
+    <div class="wallet-display" id="walletAddr"></div>
+
+    <!-- Claim -->
+    <button class="btn btn-claim" id="claimBtn" onclick="claimReward()" style="display:none">
+      → Klaim 100 PROMO Token
+    </button>
+
+    <!-- Alert -->
+    <div class="alert" id="alertBox"></div>
+    <div class="tx-hash" id="txHash"></div>
+  </div>
+<script>
+    // ════════════════════════════════════════════
+    // CONFIG
+    // ════════════════════════════════════════════
+    const CONTRACT_ADDRESS = "0x5fbdb2315678afecb367f032d93f642f64180aa3";
+
+    const ABI = [
+      "function claimReward() external",
+      "function getCampaignStatus() external view returns (bool active, string message, uint256 endTime, uint256 rewardPerClaim, uint256 remainingTokens)",
+      "function checkIfClaimed(address user) external view returns (bool)",
+    ];
+
+    // ════════════════════════════════════════════
+    // STATE
+    // ════════════════════════════════════════════
+    let provider    = null;
+    let signer      = null;
+    let contract    = null;
+    let userAddress = null;
+
+    // ════════════════════════════════════════════
+    // LOAD CAMPAIGN INFO
+    // ════════════════════════════════════════════
+    async function loadCampaignInfo() {
+      try {
+        const readProvider = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
+        const readContract = new ethers.Contract(CONTRACT_ADDRESS, ABI, readProvider);
+
+        const [active, message, endTime, rewardPerClaim, remainingTokens] =
+          await readContract.getCampaignStatus();
+
+        document.getElementById("campaignMsg").textContent = message || "—";
+
+        const statusEl = document.getElementById("campaignStatus");
+        statusEl.textContent = active ? "● AKTIF" : "○ TIDAK AKTIF";
+        statusEl.className   = "stat-value " + (active ? "active" : "inactive");
+
+        document.getElementById("rewardAmt").textContent =
+          ethers.formatEther(rewardPerClaim) + " PROMO";
+
+        document.getElementById("remainingTokens").textContent =
+          Number(ethers.formatEther(remainingTokens)).toLocaleString("id-ID") + " PROMO";
+
+        document.getElementById("endTime").textContent =
+          new Date(Number(endTime) * 1000).toLocaleString("id-ID", {
+            dateStyle: "long", timeStyle: "short"
+          });
+
+      } catch (e) {
+        console.warn("Gagal load campaign info:", e.message);
+        document.getElementById("campaignMsg").textContent = "Gagal memuat data";
+      }
+    }
+
+    // ════════════════════════════════════════════
+    // CONNECT WALLET
+    // ════════════════════════════════════════════
+    /* async function connectWallet() {
+      if (!window.ethereum) {
+        showAlert("MetaMask tidak ditemukan! Silakan install MetaMask.", "error");
+        return;
+      }
+
+      try {
+        setConnectLoading(true);
+
+        provider    = new ethers.BrowserProvider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer      = await provider.getSigner();
+        userAddress = await signer.getAddress();
+        contract    = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+
+        document.getElementById("walletAddr").textContent = "✓ " + userAddress;
+        document.getElementById("connectBtn").style.display = "none";
+        document.getElementById("claimBtn").style.display   = "block";
+
+        // Cek sudah klaim atau belum
+        const claimed = await contract.checkIfClaimed(userAddress);
+        if (claimed) {
+          setClaimedState();
+          showAlert("Wallet ini sudah pernah klaim reward.", "info");
+        } else {
+          showAlert("Wallet terhubung. Kamu bisa klaim reward sekarang!", "success");
+        }
+
+      } catch (e) {
+        showAlert("Gagal connect: " + (e.message || "Unknown error"), "error");
+      } finally {
+        setConnectLoading(false);
+      }
+    }
+      */
+
+    async function connectWallet() {
+      if (!window.ethereum) {
+        showAlert("MetaMask tidak ditemukan! Silakan install MetaMask.", "error");
+        return;
+      }
+
+      try {
+        setConnectLoading(true);
+
+        // ✅ TAMBAHKAN INI — paksa switch ke Hardhat Local dulu
+        try {
+          await window.ethereum.request({
+            method: "wallet_switchEthereumChain",
+            params: [{ chainId: "0x7a69" }], // 0x7a69 = 31337 dalam hex
+          });
+        } catch (switchError) {
+          // Kalau network belum ada, tambahkan otomatis
+          if (switchError.code === 4902) {
+            await window.ethereum.request({
+              method: "wallet_addEthereumChain",
+              params: [{
+                chainId: "0x7a69",
+                chainName: "Hardhat Local",
+                nativeCurrency: {
+                  name: "Ether",
+                  symbol: "ETH",
+                  decimals: 18,
+                },
+                rpcUrls: ["http://127.0.0.1:8545"],
+              }],
+            });
+          }
+        }
+
+        // Lanjut connect seperti biasa
+        provider    = new ethers.BrowserProvider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer      = await provider.getSigner();
+        userAddress = await signer.getAddress();
+        contract    = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+
+        document.getElementById("walletAddr").textContent = "✓ " + userAddress;
+        document.getElementById("connectBtn").style.display = "none";
+        document.getElementById("claimBtn").style.display   = "block";
+
+        const claimed = await contract.checkIfClaimed(userAddress);
+        if (claimed) {
+          setClaimedState();
+          showAlert("Wallet ini sudah pernah klaim reward.", "info");
+        } else {
+          showAlert("Wallet terhubung. Kamu bisa klaim reward sekarang!", "success");
+        }
+
+      } catch (e) {
+        showAlert("Gagal connect: " + (e.message || "Unknown error"), "error");
+      } finally {
+        setConnectLoading(false);
+      }
+    }
+    // ════════════════════════════════════════════
+    // CLAIM REWARD
+    // ════════════════════════════════════════════
+    async function claimReward() {
+      if (!contract || !userAddress) return;
+
+      try {
+        setClaimLoading(true);
+        showAlert("Mengirim transaksi...", "info");
+
+        const tx = await contract.claimReward();
+        showAlert("Transaksi terkirim, menunggu konfirmasi...", "info");
+
+        document.getElementById("txHash").innerHTML =
+          `TX: <span style="color:var(--accent)">${tx.hash.slice(0,10)}...${tx.hash.slice(-8)}</span>`;
+
+        await tx.wait();
+
+        showAlert("🎉 Berhasil! 100 PROMO token sudah masuk ke wallet kamu!", "success");
+        setClaimedState();
+        loadCampaignInfo();
+
+      } catch (e) {
+        const msg = e.reason || e.message || "Transaksi gagal";
+        showAlert("Gagal: " + msg, "error");
+        setClaimLoading(false);
+      }
+    }
+
+    // ════════════════════════════════════════════
+    // HELPERS
+    // ════════════════════════════════════════════
+    function showAlert(msg, type) {
+      const el = document.getElementById("alertBox");
+      el.textContent = msg;
+      el.className   = "alert alert-" + type;
+    }
+
+    function setConnectLoading(loading) {
+      const btn = document.getElementById("connectBtn");
+      btn.disabled  = loading;
+      btn.innerHTML = loading
+        ? '<span class="spinner"></span> Menghubungkan...'
+        : '⬡ Connect MetaMask';
+    }
+
+    function setClaimLoading(loading) {
+      const btn = document.getElementById("claimBtn");
+      btn.disabled  = loading;
+      btn.innerHTML = loading
+        ? '<span class="spinner"></span> Memproses...'
+        : '→ Klaim 100 PROMO Token';
+    }
+
+    function setClaimedState() {
+      const btn = document.getElementById("claimBtn");
+      btn.className = "btn btn-claimed";
+      btn.innerHTML = "✓ Sudah Diklaim";
+      btn.disabled  = true;
+    }
+
+    // Init
+    loadCampaignInfo();
+</script>
+<!-- <script>
+// ════════════════════════════════════════════
+// CONFIG — Ganti dengan address hasil deploy
+// ════════════════════════════════════════════
+const CONTRACT_ADDRESS = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+
+const ABI = [
+  {
+    name: "claimReward",
+    type: "function",
+    stateMutability: "nonpayable",
+    inputs: [],
+    outputs: [],
+  },
+  {
+    name: "getCampaignStatus",
+    type: "function",
+    stateMutability: "view",
+    inputs: [],
+    outputs: [
+      { name: "active",          type: "bool"    },
+      { name: "message",         type: "string"  },
+      { name: "endTime",         type: "uint256" },
+      { name: "rewardPerClaim",  type: "uint256" },
+      { name: "remainingTokens", type: "uint256" },
+    ],
+  },
+  {
+    name: "checkIfClaimed",
+    type: "function",
+    stateMutability: "view",
+    inputs: [{ name: "user", type: "address" }],
+    outputs: [{ type: "bool" }],
+  },
+];
+
+// ════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════
+let walletClient   = null;
+let publicClient   = null;
+let userAddress    = null;
+
+// ════════════════════════════════════════════
+// LOAD CAMPAIGN INFO
+// ════════════════════════════════════════════
+async function loadCampaignInfo() {
+  try {
+    const client = viem.createPublicClient({
+      chain: viem.defineChain({
+        id: 31337,
+        name: "Hardhat Local",
+        nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+        rpcUrls: { default: { http: ["http://127.0.0.1:8545"] } },
+      }),
+      transport: viem.http("http://127.0.0.1:8545"),
+    });
+
+    const result = await client.readContract({
+      address: CONTRACT_ADDRESS,
+      abi: ABI,
+      functionName: "getCampaignStatus",
+    });
+
+    const [active, message, endTime, rewardPerClaim, remainingTokens] = result;
+
+    document.getElementById("campaignMsg").textContent = message || "—";
+
+    const statusEl = document.getElementById("campaignStatus");
+    statusEl.textContent = active ? "● AKTIF" : "○ TIDAK AKTIF";
+    statusEl.className   = "stat-value " + (active ? "active" : "inactive");
+
+    document.getElementById("rewardAmt").textContent =
+      formatToken(rewardPerClaim) + " PROMO";
+
+    document.getElementById("remainingTokens").textContent =
+      Number(formatToken(remainingTokens)).toLocaleString("id-ID") + " PROMO";
+
+    document.getElementById("endTime").textContent =
+      new Date(Number(endTime) * 1000).toLocaleString("id-ID", {
+        dateStyle: "long", timeStyle: "short"
+      });
+
+  } catch (e) {
+    console.warn("Gagal load campaign info:", e.message);
+    document.getElementById("campaignMsg").textContent = "Gagal memuat data";
+  }
+}
+
+// ════════════════════════════════════════════
+// CONNECT WALLET
+// ════════════════════════════════════════════
+async function connectWallet() {
+  if (!window.ethereum) {
+    showAlert("MetaMask tidak ditemukan! Silakan install MetaMask.", "error");
+    return;
+  }
+
+  try {
+    setConnectLoading(true);
+
+    // Request akun
+    const [account] = await window.ethereum.request({
+      method: "eth_requestAccounts",
+    });
+    userAddress = account;
+
+    // Setup viem wallet client
+    const hardhatChain = viem.defineChain({
+      id: 31337,
+      name: "Hardhat Local",
+      nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+      rpcUrls: { default: { http: ["http://127.0.0.1:8545"] } },
+    });
+
+    walletClient = viem.createWalletClient({
+      chain: hardhatChain,
+      transport: viem.custom(window.ethereum),
+    });
+
+    publicClient = viem.createPublicClient({
+      chain: hardhatChain,
+      transport: viem.http("http://127.0.0.1:8545"),
+    });
+
+    // Update UI
+    const short = userAddress.slice(0, 6) + "..." + userAddress.slice(-4);
+    document.getElementById("walletAddr").textContent = "✓ " + userAddress;
+    document.getElementById("connectBtn").style.display = "none";
+    document.getElementById("claimBtn").style.display   = "block";
+
+    // Cek apakah sudah klaim
+    const claimed = await publicClient.readContract({
+      address: CONTRACT_ADDRESS,
+      abi: ABI,
+      functionName: "checkIfClaimed",
+      args: [userAddress],
+    });
+
+    if (claimed) {
+      setClaimedState();
+      showAlert("Wallet ini sudah pernah klaim reward.", "info");
+    } else {
+      showAlert("Wallet terhubung. Kamu bisa klaim reward sekarang!", "success");
+    }
+
+  } catch (e) {
+    showAlert("Gagal connect: " + (e.shortMessage || e.message), "error");
+  } finally {
+    setConnectLoading(false);
+  }
+}
+
+// ════════════════════════════════════════════
+// CLAIM REWARD
+// ════════════════════════════════════════════
+async function claimReward() {
+  if (!walletClient || !userAddress) return;
+
+  try {
+    setClaimLoading(true);
+    showAlert("Mengirim transaksi...", "info");
+
+    const txHash = await walletClient.writeContract({
+      address: CONTRACT_ADDRESS,
+      abi: ABI,
+      functionName: "claimReward",
+      account: userAddress,
+    });
+
+    showAlert("Transaksi terkirim, menunggu konfirmasi...", "info");
+    document.getElementById("txHash").innerHTML =
+      `TX: <span style="color:var(--accent)">${txHash.slice(0,10)}...${txHash.slice(-8)}</span>`;
+
+    // Tunggu konfirmasi
+    await publicClient.waitForTransactionReceipt({ hash: txHash });
+
+    showAlert("🎉 Berhasil! 100 PROMO token sudah masuk ke wallet kamu!", "success");
+    setClaimedState();
+    loadCampaignInfo();
+
+  } catch (e) {
+    const msg = e.shortMessage || e.message || "Transaksi gagal";
+    showAlert("Gagal: " + msg, "error");
+    setClaimLoading(false);
+  }
+}
+
+// ════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════
+function formatToken(wei) {
+  return (Number(wei) / 1e18).toLocaleString("id-ID");
+}
+
+function showAlert(msg, type) {
+  const el = document.getElementById("alertBox");
+  el.textContent = msg;
+  el.className   = "alert alert-" + type;
+}
+
+function setConnectLoading(loading) {
+  const btn = document.getElementById("connectBtn");
+  btn.disabled   = loading;
+  btn.innerHTML  = loading
+    ? '<span class="spinner"></span> Menghubungkan...'
+    : '⬡ Connect MetaMask';
+}
+
+function setClaimLoading(loading) {
+  const btn = document.getElementById("claimBtn");
+  btn.disabled  = loading;
+  btn.innerHTML = loading
+    ? '<span class="spinner"></span> Memproses...'
+    : '→ Klaim 100 PROMO Token';
+}
+
+function setClaimedState() {
+  const btn = document.getElementById("claimBtn");
+  btn.className = "btn btn-claimed";
+  btn.innerHTML = "✓ Sudah Diklaim";
+  btn.disabled  = true;
+}
+
+// Init
+loadCampaignInfo();
+</script> -->
+</body>
+</html>
